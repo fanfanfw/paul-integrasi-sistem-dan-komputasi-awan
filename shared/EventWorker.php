@@ -59,7 +59,7 @@ final class EventWorker
                 $payload = $this->validatedPayload($topic, $message->getBody());
             } catch (JsonException|ValidationException $error) {
                 report($error);
-                $message->reject();
+                $message->reject(false);
 
                 return;
             }

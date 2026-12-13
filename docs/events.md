@@ -54,6 +54,8 @@ Contoh `reservation.created`:
 - Perubahan lokal dan pesan keluar dicatat dalam satu transaksi. Konsumen
   melakukan ACK setelah transaksi lokal sukses; `processed_events` dengan
   `event_id` unik mencegah efek yang sama diterapkan dua kali.
+- Payload yang gagal validasi dicatat lalu ditolak tanpa masuk antrean
+  lagi, sehingga tidak menghalangi pesan berikutnya.
 - Jika `available` berubah, Inventory mencatat pembaruan untuk dikirim
   berurutan via PUT ke simulator: maksimal 3 percobaan per putaran, timeout
   3 detik per percobaan. Entri tetap tersimpan bila satu putaran gagal.
