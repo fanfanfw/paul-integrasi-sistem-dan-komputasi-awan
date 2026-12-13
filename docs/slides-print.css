@@ -1,0 +1,31 @@
+@page { size: 320mm 180mm; margin: 0; }
+
+body { margin: 0; counter-reset: slide; font: 17pt/1.38 "DejaVu Sans", sans-serif; color: #172d29; }
+section.level1 {
+    counter-increment: slide;
+    box-sizing: border-box;
+    min-height: 179.5mm;
+    padding: 11mm 16mm 12mm;
+    border-top: 5mm solid #185b4b;
+    background: #f7fbfa;
+}
+section.level1 + section.level1 { break-before: page; }
+section.level1::before {
+    content: "25IF1504   /   CHECKPOINT 1   /   " counter(slide, decimal-leading-zero);
+    display: block;
+    font-size: 11pt;
+    letter-spacing: .12em;
+    color: #405854;
+}
+h1 { font-size: 34pt; line-height: 1.1; color: #185b4b; margin: 7mm 0 8mm; max-width: 250mm; }
+p, ul, ol { margin: 5mm 0; }
+li { margin: 2.5mm 0; }
+code { font-size: .85em; }
+figure { margin: 3mm 0 4mm; }
+figure img { display: block; width: 100%; }
+figcaption { display: none; }
+table { width: 100%; border-collapse: collapse; font-size: 16pt; }
+th, td { border-bottom: 1px solid #bdd3ca; padding: 3mm; text-align: left; vertical-align: top; }
+th { background: #e4f1ed; }
+col:first-child { width: 28% !important; }
+col:nth-child(2) { width: 72% !important; }
