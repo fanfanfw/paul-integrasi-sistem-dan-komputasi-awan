@@ -56,7 +56,9 @@ services:
   jubelio-mock:
     <<: *sail
     ports: ['127.0.0.1:${JUBELIO_PORT:-8003}:80']
-    volumes: ['./jubelio-mock:/var/www/html']
+    volumes:
+      - ./jubelio-mock:/var/www/html
+      - ./shared:/var/www/shared:ro
     environment:
       <<: *app-env
       DB_DATABASE: jubelio
