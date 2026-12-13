@@ -28,14 +28,14 @@ export WWWUSER="$(id -u)" WWWGROUP="$(id -g)"
 docker compose up -d --wait        # bisa juga: ./bin/sail up -d --wait
 
 for app in inventory-service reservation-service jubelio-mock; do
-    grep -q '^APP_KEY=base64:' "$app/.env" || APP_SERVICE="$app" ./bin/sail artisan key:generate
     APP_SERVICE="$app" ./bin/sail artisan migrate --seed
 done
 docker compose ps
 ```
 
-`bin/setup` memasang `vendor/` dari lock file dan menyiapkan `.env` tiap
-layanan. Build Sail pertama mengunduh paket dan bisa memakan beberapa menit.
+`bin/setup` memasang `vendor/` dari lock file, menyiapkan `.env` tiap layanan,
+dan mengisi `APP_KEY` yang kosong sebelum Sail menyala. Build Sail pertama
+mengunduh paket dan bisa memakan beberapa menit.
 Sepuluh produk seed memakai data contoh. MySQL dan RabbitMQ menyimpan data
 dalam volume lokal Compose. Bila port bentrok, sesuaikan `*_PORT` di `.env`
 dan gunakan port pengganti pada URL demo. `docker compose down` menghentikan

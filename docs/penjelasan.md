@@ -20,7 +20,7 @@
 
 | Bagian | Berkas | Penjelasan |
 | --- | --- | --- |
-| Menyiapkan lingkungan | `bin/setup`, `bin/sail`, `compose.yaml` | `setup` memasang dependensi dan membuat `.env` lokal per aplikasi. `sail` memilih service lewat `APP_SERVICE`. Compose memberi tiap layanan jaringan yang sama dan database sendiri. |
+| Menyiapkan lingkungan | `bin/setup`, `bin/sail`, `compose.yaml` | `setup` memasang dependensi dan menyiapkan `.env` serta `APP_KEY` lokal per aplikasi sebelum startup. `sail` memilih service lewat `APP_SERVICE`. Compose memberi tiap layanan jaringan yang sama dan database sendiri. |
 | Inisialisasi MySQL | `docker/mysql/init.sql` | Membuat database Inventory dan Jubelio; database Reservation dibuat saat container pertama kali diinisialisasi. Aplikasi mengakses database masing-masing. |
 | Kontrak | `*/openapi.yaml`, `docs/problem.yaml`, `docs/events.md` | OpenAPI menyebut jalur, struktur sukses dan galat; kontrak event menetapkan isi pesan dan rutenya. Keduanya di-commit sebelum endpoint. |
 | Format galat | `*/bootstrap/app.php`, `shared/ProblemDetails.php` | Callback yang sama dipasang di tiap Laravel. Untuk jalur `/api`, galat membawa `type`, `title`, `status`, `detail`, dan `instance` dengan media type `application/problem+json`. |

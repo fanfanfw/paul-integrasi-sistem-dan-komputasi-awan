@@ -7,6 +7,11 @@ for app in reservation-service inventory-service jubelio-mock; do
         cp "$app/.env.example" "$app/.env"
     fi
     docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
-        -v "$PWD:/workspace" -w "/workspace/$app" laravelsail/php84-composer \
-        composer install --prefer-dist --no-interaction --ignore-platform-req=ext-sockets
+        -v "$PWD:/workspace" -w "/workspace/$app" laravelsail/php84-composer sh -ec '
+            # Ekstensi sockets tersedia di Sail, bukan di image bootstrap Composer.
+            composer install --prefer-dist --no-interaction --ignore-platform-req=ext-sockets
+            if grep -Eq "^APP_KEY=[[:space:]]*$" .env; then
+                php artisan key:generate --no-ansi
+            fi
+        '
 done
