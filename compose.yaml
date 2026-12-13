@@ -3,6 +3,7 @@ x-app-env: &app-env
   WWWUSER: '${WWWUSER:-1000}'
   SUPERVISOR_PHP_COMMAND: /usr/bin/php -d variables_order=EGPCS /var/www/html/artisan serve --host=0.0.0.0 --port=80 --no-reload
   APP_DEBUG: 'false'
+  LOG_CHANNEL: stderr
   DB_CONNECTION: mysql
   DB_HOST: mysql
   DB_PORT: '3306'
@@ -34,14 +35,20 @@ x-sail: &sail
     timeout: 3s
     retries: 15
 
+x-worker: &worker
+  <<: *sail
+  healthcheck:
+    disable: true
+  restart: unless-stopped
+
 services:
   reservation-service:
     <<: *sail
     ports: ['127.0.0.1:${RESERVATION_PORT:-8001}:80']
-    volumes:
+    volumes: &reservation-volumes
       - ./reservation-service:/var/www/html
       - ./shared:/var/www/shared:ro
-    environment:
+    environment: &reservation-env
       <<: *app-env
       DB_DATABASE: reservation
   inventory-service:
@@ -50,7 +57,7 @@ services:
     volumes:
       - ./inventory-service:/var/www/html
       - ./shared:/var/www/shared:ro
-    environment:
+    environment: &inventory-env
       <<: *app-env
       DB_DATABASE: inventory
   jubelio-mock:
@@ -62,6 +69,27 @@ services:
     environment:
       <<: *app-env
       DB_DATABASE: jubelio
+  reservation-consumer:
+    <<: *worker
+    command: [/var/www/consume]
+    volumes:
+      - ./reservation-service:/var/www/html
+      - ./shared:/var/www/shared:ro
+      - ./bin/consume:/var/www/consume:ro
+    environment: *reservation-env
+  inventory-consumer:
+    <<: *worker
+    command: [/var/www/consume]
+    volumes:
+      - ./inventory-service:/var/www/html
+      - ./shared:/var/www/shared:ro
+      - ./bin/consume:/var/www/consume:ro
+    environment: *inventory-env
+  reservation-scheduler:
+    <<: *worker
+    command: [php, artisan, 'schedule:work']
+    volumes: *reservation-volumes
+    environment: *reservation-env
   mysql:
     image: mysql:8.4
     environment:
