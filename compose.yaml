@@ -1,0 +1,91 @@
+x-app-env: &app-env
+  LARAVEL_SAIL: '1'
+  WWWUSER: '${WWWUSER:-1000}'
+  APP_DEBUG: 'false'
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: '3306'
+  DB_USERNAME: cotton
+  DB_PASSWORD: '${DB_PASSWORD:?Salin .env.example ke .env}'
+  SESSION_DRIVER: file
+  CACHE_STORE: file
+  INVENTORY_URL: http://inventory-service
+  JUBELIO_URL: http://jubelio-mock
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: '${RABBITMQ_USER:?Salin .env.example ke .env}'
+  RABBITMQ_PASSWORD: '${RABBITMQ_PASSWORD:?Salin .env.example ke .env}'
+
+x-sail: &sail
+  image: about-cotton-sail:php84
+  build:
+    context: ./reservation-service/vendor/laravel/sail/runtimes/8.4
+    args:
+      WWWGROUP: '${WWWGROUP:-1000}'
+      NODE_VERSION: '22'
+  depends_on:
+    mysql:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+  healthcheck:
+    test: [CMD, curl, -fsS, http://127.0.0.1/up]
+    interval: 5s
+    timeout: 3s
+    retries: 15
+
+services:
+  reservation-service:
+    <<: *sail
+    ports: ['127.0.0.1:${RESERVATION_PORT:-8001}:80']
+    volumes: ['./reservation-service:/var/www/html']
+    environment:
+      <<: *app-env
+      DB_DATABASE: reservation
+  inventory-service:
+    <<: *sail
+    ports: ['127.0.0.1:${INVENTORY_PORT:-8002}:80']
+    volumes: ['./inventory-service:/var/www/html']
+    environment:
+      <<: *app-env
+      DB_DATABASE: inventory
+  jubelio-mock:
+    <<: *sail
+    ports: ['127.0.0.1:${JUBELIO_PORT:-8003}:80']
+    volumes: ['./jubelio-mock:/var/www/html']
+    environment:
+      <<: *app-env
+      DB_DATABASE: jubelio
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: reservation
+      MYSQL_USER: cotton
+      MYSQL_PASSWORD: '${DB_PASSWORD:?Salin .env.example ke .env}'
+      MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?Salin .env.example ke .env}'
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/10-services.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping --silent -h 127.0.0.1']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: '${RABBITMQ_USER:?Salin .env.example ke .env}'
+      RABBITMQ_DEFAULT_PASS: '${RABBITMQ_PASSWORD:?Salin .env.example ke .env}'
+    hostname: about-cotton-broker
+    ports:
+      - '127.0.0.1:${RABBITMQ_PORT:-5672}:5672'
+      - '127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672'
+    volumes: ['rabbitmq-data:/var/lib/rabbitmq']
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql-data:
+  rabbitmq-data:

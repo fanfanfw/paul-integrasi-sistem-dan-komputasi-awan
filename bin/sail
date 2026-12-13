@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/.."
+export APP_SERVICE="${APP_SERVICE:-reservation-service}"
+exec "./$APP_SERVICE/vendor/bin/sail" "$@"

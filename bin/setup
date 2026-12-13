@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+for app in reservation-service inventory-service jubelio-mock; do
+    if [[ ! -f "$app/.env" ]]; then
+        cp "$app/.env.example" "$app/.env"
+    fi
+    docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
+        -v "$PWD/$app:/app" -w /app laravelsail/php84-composer \
+        composer install --prefer-dist --no-interaction
+done

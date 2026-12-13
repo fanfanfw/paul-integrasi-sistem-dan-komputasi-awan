@@ -1,0 +1,4 @@
+CREATE DATABASE IF NOT EXISTS inventory;
+CREATE DATABASE IF NOT EXISTS jubelio;
+GRANT ALL PRIVILEGES ON inventory.* TO 'cotton'@'%';
+GRANT ALL PRIVILEGES ON jubelio.* TO 'cotton'@'%';
