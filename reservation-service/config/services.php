@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'inventory' => ['url' => env('INVENTORY_URL', 'http://inventory-service')],
 
     /*
     |--------------------------------------------------------------------------

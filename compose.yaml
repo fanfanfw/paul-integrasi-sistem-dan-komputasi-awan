@@ -38,7 +38,9 @@ services:
   reservation-service:
     <<: *sail
     ports: ['127.0.0.1:${RESERVATION_PORT:-8001}:80']
-    volumes: ['./reservation-service:/var/www/html']
+    volumes:
+      - ./reservation-service:/var/www/html
+      - ./shared:/var/www/shared:ro
     environment:
       <<: *app-env
       DB_DATABASE: reservation
