@@ -1,6 +1,7 @@
 x-app-env: &app-env
   LARAVEL_SAIL: '1'
   WWWUSER: '${WWWUSER:-1000}'
+  SUPERVISOR_PHP_COMMAND: /usr/bin/php -d variables_order=EGPCS /var/www/html/artisan serve --host=0.0.0.0 --port=80 --no-reload
   APP_DEBUG: 'false'
   DB_CONNECTION: mysql
   DB_HOST: mysql
@@ -44,7 +45,9 @@ services:
   inventory-service:
     <<: *sail
     ports: ['127.0.0.1:${INVENTORY_PORT:-8002}:80']
-    volumes: ['./inventory-service:/var/www/html']
+    volumes:
+      - ./inventory-service:/var/www/html
+      - ./shared:/var/www/shared:ro
     environment:
       <<: *app-env
       DB_DATABASE: inventory
