@@ -1,0 +1,14 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"DejaVu Sans","fontSize":"17px","primaryColor":"#eaf5f2","primaryTextColor":"#18342f","primaryBorderColor":"#267963","lineColor":"#395770","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    reservation["Reservation :8001<br/>Keep dan notifikasi"]
+    inventory["Inventory :8002<br/>Katalog dan stok A/B"]
+    mock["Jubelio Mock :8003<br/>Simulator stok jual"]
+    rabbit["RabbitMQ<br/>Broker event"]
+    reservation -->|"REST · GET stok"| inventory
+    inventory -->|"REST · PUT stok"| mock
+    reservation -.->|"reservation.events"| rabbit
+    rabbit -.->|"inventory.reservation"| inventory
+    inventory -.->|"inventory.events"| rabbit
+    rabbit -.->|"reservation.inventory"| reservation
+    classDef broker fill:#fff5e7,stroke:#ad6830,color:#623a1d
+    class rabbit broker

@@ -1,0 +1,20 @@
+@page { size: A4; margin: 19mm 19mm 18mm; }
+
+body { font: 11pt/1.42 "DejaVu Sans", sans-serif; color: #172d29; }
+section.level1 + section.level1 { break-before: page; }
+h1, h2 { line-height: 1.15; break-after: avoid; }
+h1 { font-size: 26pt; margin: 0 0 15pt; color: #185b4b; }
+h2 { font-size: 14pt; margin: 15pt 0 5pt; }
+p, ul, ol { margin: 4pt 0 9pt; }
+ul, ol { padding-left: 19pt; }
+li { margin-bottom: 3pt; }
+code { font-size: .88em; }
+.kicker { font-size: 10pt; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 10pt; color: #405854; }
+table { width: 100%; border-collapse: collapse; margin: 12pt 0; break-inside: avoid; }
+col:first-child { width: 29% !important; }
+col:nth-child(2) { width: 71% !important; }
+th, td { border-bottom: 1px solid #c2d4ce; padding: 5pt 6pt; text-align: left; vertical-align: top; }
+th { background: #eaf5f2; }
+figure { margin: 12pt 0; break-inside: avoid; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { font-size: 9pt; color: #405854; margin-top: 5pt; }
