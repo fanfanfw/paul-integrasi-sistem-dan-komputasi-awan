@@ -1,0 +1,100 @@
+openapi: 3.0.3
+info:
+  title: About Cotton · Inventory API
+  version: 1.0.0
+  description: Katalog produk, saldo dua gudang, dan mutasi stok.
+  contact: {name: Risky Paulus Sianturi}
+servers:
+  - url: http://localhost:8002/api
+tags:
+  - name: Produk
+  - name: Stok
+  - name: Mutasi
+paths:
+  /products:
+    get:
+      operationId: listProducts
+      summary: Daftar produk dan posisi stok
+      description: Menampilkan katalog dan saldo A/B setiap SKU.
+      tags: [Produk]
+      responses:
+        '200':
+          description: Daftar diurutkan menurut SKU.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Stock'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+  /stock/{sku}:
+    parameters:
+      - name: sku
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Sku'}
+    get:
+      operationId: getStock
+      summary: Baca stok satu produk
+      description: Digunakan Reservation untuk memeriksa stok sebelum membuat keep.
+      tags: [Stok]
+      responses:
+        '200':
+          description: Posisi stok.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Stock'}
+        '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+  /transfers:
+    post:
+      operationId: createTransfer
+      summary: Pindahkan stok fisik antar gudang
+      description: Gudang asal dan tujuan harus berbeda; saldo asal yang tidak mencukupi menghasilkan 409.
+      tags: [Mutasi]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TransferInput'}
+      responses:
+        '201':
+          description: Mutasi tercatat beserta saldo produk terbaru.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, stock]
+                properties:
+                  id: {type: integer, format: int64}
+                  stock: {$ref: '#/components/schemas/Stock'}
+        '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '409': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+components:
+  schemas:
+    Sku: {type: string, maxLength: 64, pattern: '^[A-Z0-9][A-Z0-9_-]*$', example: KAOS-01}
+    Stock:
+      type: object
+      required: [sku, name, size, price, stock_a, stock_b, min_stock_a, reserved_qty, available]
+      properties:
+        sku: {$ref: '#/components/schemas/Sku'}
+        name: {type: string, example: Kaos Putih}
+        size: {type: string, example: M}
+        price: {type: integer, minimum: 0, description: Harga dalam rupiah, example: 75000}
+        stock_a: {type: integer, minimum: 0, example: 10}
+        stock_b: {type: integer, minimum: 0, example: 20}
+        min_stock_a: {type: integer, minimum: 0, example: 4}
+        reserved_qty: {type: integer, minimum: 0, example: 2}
+        available:
+          type: integer
+          description: Stok A + stok B dikurangi jumlah keep yang sudah diterapkan oleh konsumen event.
+          example: 28
+    TransferInput:
+      type: object
+      required: [sku, from, to, qty]
+      properties:
+        sku: {$ref: '#/components/schemas/Sku'}
+        from: {type: string, enum: [A, B], example: A}
+        to: {type: string, enum: [A, B], example: B}
+        qty: {type: integer, minimum: 1, maximum: 1000000, example: 2}

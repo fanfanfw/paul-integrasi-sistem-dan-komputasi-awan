@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: About Cotton · Jubelio Mock API
+  version: 1.0.0
+  description: Simulator lokal Jubelio/Shopee yang menyimpan stok jual terakhir dan riwayat sinkron.
+  contact: {name: Risky Paulus Sianturi}
+servers:
+  - url: http://localhost:8003/api
+tags:
+  - name: Sinkronisasi
+paths:
+  /stock/{sku}:
+    put:
+      operationId: updateMarketplaceStock
+      summary: Simpan stok jual terakhir
+      description: PUT mengatur nilai akhir; setiap panggilan yang berhasil menambah satu baris log.
+      tags: [Sinkronisasi]
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema: {type: string, maxLength: 64, pattern: '^[A-Z0-9][A-Z0-9_-]*$', example: KAOS-01}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Available'}
+      responses:
+        '200':
+          description: Nilai yang tersimpan.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Available'
+                  - type: object
+                    required: [sku]
+                    properties:
+                      sku: {type: string, example: KAOS-01}
+        '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+components:
+  schemas:
+    Available:
+      type: object
+      required: [available]
+      properties:
+        available: {type: integer, format: int64, example: 28}

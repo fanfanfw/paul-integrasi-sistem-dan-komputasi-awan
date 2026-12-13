@@ -1,0 +1,101 @@
+openapi: 3.0.3
+info:
+  title: About Cotton · Reservation API
+  version: 1.0.0
+  description: Catat dan kelola barang yang di-keep oleh reseller.
+  contact: {name: Risky Paulus Sianturi}
+servers:
+  - url: http://localhost:8001/api
+tags:
+  - name: Reservasi
+paths:
+  /reservations:
+    get:
+      operationId: listReservations
+      summary: Daftar reservasi
+      description: Menampilkan keep aktif serta status akhirnya setelah dibayar, dibatalkan, atau kedaluwarsa.
+      tags: [Reservasi]
+      responses:
+        '200':
+          description: Daftar reservasi, terbaru dahulu.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Reservation'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+    post:
+      operationId: createReservation
+      summary: Buat reservasi reseller
+      description: SKU yang tidak dikenal menghasilkan 404; stok tersedia kurang menghasilkan 409.
+      tags: [Reservasi]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationInput'}
+      responses:
+        '201': {$ref: '#/components/responses/Reservation'}
+        '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '409': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '503': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+  /reservations/{id}/pay:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: payReservation
+      summary: Tandai reservasi sudah dibayar
+      description: Hanya reservasi berstatus reserved dan belum kedaluwarsa yang dapat dibayar.
+      tags: [Reservasi]
+      responses:
+        '200': {$ref: '#/components/responses/Reservation'}
+        '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '409': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+  /reservations/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: cancelReservation
+      summary: Batalkan reservasi yang masih aktif
+      description: Reservasi yang sudah selesai atau kedaluwarsa menghasilkan 409.
+      tags: [Reservasi]
+      responses:
+        '200': {$ref: '#/components/responses/Reservation'}
+        '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '409': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+  responses:
+    Reservation:
+      description: Data reservasi setelah operasi.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Reservation'}
+  schemas:
+    ReservationInput:
+      type: object
+      required: [sku, qty, reseller_name]
+      properties:
+        sku: {type: string, maxLength: 64, pattern: '^[A-Z0-9][A-Z0-9_-]*$', example: KAOS-01}
+        qty: {type: integer, minimum: 1, maximum: 1000000, example: 2}
+        reseller_name: {type: string, minLength: 1, maxLength: 120, example: Reseller Demo}
+    Reservation:
+      allOf:
+        - $ref: '#/components/schemas/ReservationInput'
+        - type: object
+          required: [id, status, expires_at, created_at, updated_at]
+          properties:
+            id: {type: integer, format: int64}
+            status: {type: string, enum: [reserved, paid, cancelled, expired], example: reserved}
+            expires_at: {type: string, format: date-time}
+            created_at: {type: string, format: date-time}
+            updated_at: {type: string, format: date-time}
