@@ -2,6 +2,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+[[ -f .env ]] || cp .env.example .env
+for name in DB_PASSWORD MYSQL_ROOT_PASSWORD RABBITMQ_PASSWORD JWT_SECRET; do
+    if grep -Eq "^${name}=.+" .env; then
+        continue
+    fi
+    value=$(openssl rand -hex 32)
+    if grep -q "^${name}=" .env; then
+        sed -i "s/^${name}=.*/${name}=${value}/" .env
+    else
+        printf '\n%s=%s\n' "$name" "$value" >> .env
+    fi
+done
+mkdir -p .runtime/jwt
+
 for app in reservation-service inventory-service jubelio-mock; do
     if [[ ! -f "$app/.env" ]]; then
         cp "$app/.env.example" "$app/.env"

@@ -1,9 +1,14 @@
 <?php
 
+use App\Http\Controllers\SessionController;
 use App\Models\Reservation;
 use App\Reservations\Keeps;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/login', [SessionController::class, 'login'])->middleware('throttle:10,1');
+Route::get('/me', [SessionController::class, 'show'])->middleware('jwt');
+Route::post('/logout', [SessionController::class, 'logout'])->middleware('jwt');
 
 Route::get('/reservations', fn () => Reservation::latest('id')->get());
 

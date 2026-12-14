@@ -33,6 +33,10 @@ return [
     */
 
     'stores' => [
+        'jwt' => [
+            'driver' => 'file',
+            'path' => env('JWT_BLACKLIST_PATH', storage_path('framework/cache/jwt')),
+        ],
 
         'array' => [
             'driver' => 'array',

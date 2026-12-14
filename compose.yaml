@@ -11,6 +11,8 @@ x-app-env: &app-env
   DB_PASSWORD: '${DB_PASSWORD:?Salin .env.example ke .env}'
   SESSION_DRIVER: file
   CACHE_STORE: file
+  JWT_SECRET: '${JWT_SECRET:?Jalankan ./bin/setup}'
+  JWT_BLACKLIST_PATH: /var/www/jwt
   INVENTORY_URL: http://inventory-service
   JUBELIO_URL: http://jubelio-mock
   RABBITMQ_HOST: rabbitmq
@@ -48,6 +50,7 @@ services:
     volumes: &reservation-volumes
       - ./reservation-service:/var/www/html
       - ./shared:/var/www/shared:ro
+      - &jwt-storage ./.runtime/jwt:/var/www/jwt
     environment: &reservation-env
       <<: *app-env
       DB_DATABASE: reservation
@@ -57,6 +60,7 @@ services:
     volumes:
       - ./inventory-service:/var/www/html
       - ./shared:/var/www/shared:ro
+      - *jwt-storage
     environment: &inventory-env
       <<: *app-env
       DB_DATABASE: inventory
@@ -66,6 +70,7 @@ services:
     volumes:
       - ./jubelio-mock:/var/www/html
       - ./shared:/var/www/shared:ro
+      - *jwt-storage
     environment:
       <<: *app-env
       DB_DATABASE: jubelio
