@@ -10,7 +10,7 @@ Route::post('/login', [SessionController::class, 'login'])->middleware('throttle
 Route::get('/me', [SessionController::class, 'show'])->middleware('jwt');
 Route::post('/logout', [SessionController::class, 'logout'])->middleware('jwt');
 
-Route::get('/reservations', fn () => Reservation::latest('id')->get());
+Route::get('/reservations', fn () => Reservation::latest('id')->get())->middleware('jwt');
 
 Route::post('/reservations', function (Request $request, Keeps $keeps) {
     $data = $request->validate([
@@ -19,11 +19,11 @@ Route::post('/reservations', function (Request $request, Keeps $keeps) {
         'reseller_name' => ['required', 'string', 'max:120'],
     ]);
 
-    return response()->json($keeps->create($data), 201);
-});
+    return response()->json($keeps->create($data, $request->bearerToken()), 201);
+})->middleware('jwt');
 
 Route::patch('/reservations/{id}/pay', fn (string $id, Keeps $keeps) => $keeps->finish($id, 'paid'))
-    ->whereNumber('id');
+    ->whereNumber('id')->middleware(['jwt', 'role:admin']);
 
 Route::patch('/reservations/{id}/cancel', fn (string $id, Keeps $keeps) => $keeps->finish($id, 'cancelled'))
-    ->whereNumber('id');
+    ->whereNumber('id')->middleware(['jwt', 'role:admin']);

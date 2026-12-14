@@ -12,16 +12,17 @@ class Keeps
 {
     public function __construct(private Outbox $outbox) {}
 
-    public function create(array $data): Reservation
+    public function create(array $data, string $token): Reservation
     {
         try {
-            $stock = Http::acceptJson()->timeout(3)
+            $stock = Http::acceptJson()->withToken($token)->timeout(3)
                 ->get(rtrim(config('services.inventory.url'), '/').'/api/stock/'.rawurlencode($data['sku']));
         } catch (ConnectionException) {
             abort(503, 'Layanan inventaris tidak dapat dihubungi');
         }
 
         abort_if($stock->notFound(), 404, 'SKU tidak ditemukan');
+        abort_if($stock->unauthorized(), 401, 'Sesi tidak aktif. Silakan masuk kembali.');
         $available = $stock->json('available');
         abort_unless($stock->ok() && is_int($available), 503, 'Layanan inventaris belum siap');
         abort_if($available < $data['qty'], 409, 'Stok tidak cukup');

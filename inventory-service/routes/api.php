@@ -5,10 +5,10 @@ use App\Stock\StockChanges;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/products', fn () => Product::orderBy('sku')->get());
+Route::get('/products', fn () => Product::orderBy('sku')->get())->middleware('jwt');
 
 Route::get('/stock/{sku}', fn (string $sku) => Product::findOrFail($sku))
-    ->where('sku', '[A-Z0-9][A-Z0-9_-]{0,63}');
+    ->where('sku', '[A-Z0-9][A-Z0-9_-]{0,63}')->middleware('jwt');
 
 Route::post('/transfers', function (Request $request, StockChanges $stock) {
     $data = $request->validate([
@@ -19,4 +19,4 @@ Route::post('/transfers', function (Request $request, StockChanges $stock) {
     ]);
 
     return response()->json($stock->transfer($data), 201);
-});
+})->middleware(['jwt', 'role:admin']);

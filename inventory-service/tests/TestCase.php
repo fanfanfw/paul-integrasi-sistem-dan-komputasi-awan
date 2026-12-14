@@ -14,6 +14,11 @@ abstract class TestCase extends BaseTestCase
             throw new LogicException('Feature test harus menggunakan SQLite in-memory.');
         }
 
+        $app['config']->set([
+            'jwt.secret' => str_repeat('test-', 8),
+            'cache.stores.jwt' => ['driver' => 'array'],
+        ]);
+
         return $app;
     }
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Cotton\Outbox;
+use Cotton\Jwt;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -16,6 +17,7 @@ class ReservationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withToken(Jwt::user(1, 'admin'));
         Http::preventStrayRequests();
     }
 

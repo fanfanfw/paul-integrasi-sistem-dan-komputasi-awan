@@ -2,12 +2,19 @@
 
 namespace Tests\Feature;
 
+use Cotton\Jwt;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class JubelioTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withToken(Jwt::user(1, 'admin'));
+    }
 
     public function test_updates_latest_stock_and_shows_sync_logs(): void
     {

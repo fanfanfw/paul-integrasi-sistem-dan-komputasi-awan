@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Stock\JubelioStock;
 use App\Stock\StockChanges;
+use Cotton\Jwt;
 use Cotton\Outbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -15,6 +16,12 @@ class InventoryTest extends TestCase
     use RefreshDatabase;
 
     protected $seed = true;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withToken(Jwt::user(1, 'admin'));
+    }
 
     public function test_lists_seed_products_and_reads_available_stock(): void
     {

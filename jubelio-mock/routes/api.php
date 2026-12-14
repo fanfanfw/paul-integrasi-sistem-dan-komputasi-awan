@@ -18,4 +18,4 @@ Route::put('/stock/{sku}', function (Request $request, string $sku) {
     });
 
     return $data;
-});
+})->middleware(['jwt:sync', 'role:admin,service']);
