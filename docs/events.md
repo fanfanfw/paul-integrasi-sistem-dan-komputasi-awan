@@ -46,6 +46,11 @@ Contoh `reservation.created`:
 
 ## Efek dan pengiriman ulang
 
+Pada CP2, isi pesan tetap sama dan tidak membawa JWT pengguna. Worker
+Inventory memakai token layanan berumur pendek khusus PUT ke Jubelio Mock,
+supaya sinkron tetap berjalan untuk event kedaluwarsa atau setelah sesi
+pengguna berakhir. Cek stok sinkron saat membuat keep meneruskan token pengguna.
+
 - `created` menambah `reserved_qty`; `cancelled` dan `expired` melepasnya.
 - `paid` melepas `reserved_qty` dan mengurangi stok fisik sejumlah yang sama,
   mengambil dari A sebelum B. Akibatnya `available` tidak berubah saat dibayar.

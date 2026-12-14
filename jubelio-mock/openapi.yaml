@@ -1,19 +1,58 @@
 openapi: 3.0.3
 info:
   title: About Cotton · Jubelio Mock API
-  version: 1.0.0
+  version: 2.0.0
   description: Simulator lokal Jubelio/Shopee yang menyimpan stok jual terakhir dan riwayat sinkron.
   contact: {name: Risky Paulus Sianturi}
 servers:
   - url: http://localhost:8003/api
+security:
+  - BearerAuth: []
 tags:
   - name: Sinkronisasi
 paths:
+  /sync-log:
+    get:
+      operationId: getSyncLog
+      summary: Baca stok jual dan log sinkron
+      description: Admin melihat saldo terbaru per SKU dan 30 pembaruan terakhir.
+      tags: [Sinkronisasi]
+      responses:
+        '200':
+          description: Saldo dan riwayat simulator.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stocks, logs]
+                properties:
+                  stocks:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/StockRow'
+                        - type: object
+                          required: [updated_at]
+                          properties:
+                            updated_at: {type: string, format: date-time}
+                  logs:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/StockRow'
+                        - type: object
+                          required: [id, created_at]
+                          properties:
+                            id: {type: integer}
+                            created_at: {type: string, format: date-time}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '403': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
   /stock/{sku}:
     put:
       operationId: updateMarketplaceStock
       summary: Simpan stok jual terakhir
-      description: PUT mengatur nilai akhir; setiap panggilan yang berhasil menambah satu baris log.
+      description: Untuk admin atau token layanan Inventory. PUT mengatur nilai akhir dan menambah satu baris log.
       tags: [Sinkronisasi]
       parameters:
         - name: sku
@@ -37,10 +76,20 @@ paths:
                     required: [sku]
                     properties:
                       sku: {type: string, example: KAOS-01}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '403': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
 components:
+  securitySchemes:
+    BearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
   schemas:
+    StockRow:
+      type: object
+      required: [sku, available]
+      properties:
+        sku: {type: string, example: KAOS-01}
+        available: {type: integer, format: int64, example: 28}
     Available:
       type: object
       required: [available]

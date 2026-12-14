@@ -6,6 +6,11 @@
 Risky mengerjakan analisis mitra, kontrak, tiga layanan, integrasi RabbitMQ,
 pengujian, dan bahan demo.
 
+## Akun uji CP2
+
+Seeder Reservation menyediakan `admin@demo` (admin) dan `staf@demo` (staf).
+Password kedua akun: `Cotton-Demo-2026!` (khusus demo lokal).
+
 | Layanan | URL lokal | Tanggung jawab |
 | --- | --- | --- |
 | Reservation | `http://localhost:8001` | Pencatatan keep, bayar, batal, kedaluwarsa, dan pencatatan notifikasi stok |

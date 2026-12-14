@@ -1,20 +1,89 @@
 openapi: 3.0.3
 info:
   title: About Cotton · Reservation API
-  version: 1.0.0
+  version: 2.0.0
   description: Catat dan kelola barang yang di-keep oleh reseller.
   contact: {name: Risky Paulus Sianturi}
 servers:
   - url: http://localhost:8001/api
+security:
+  - BearerAuth: []
 tags:
+  - name: Autentikasi
   - name: Reservasi
 paths:
+  /login:
+    post:
+      operationId: login
+      summary: Masuk dengan akun demo
+      description: Mengembalikan JWT HS256 yang berlaku 3600 detik dan profil sesi.
+      tags: [Autentikasi]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, example: admin@demo}
+                password: {type: string, format: password}
+      responses:
+        '200':
+          description: Sesi berhasil dibuat.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_in, user]
+                properties:
+                  access_token: {type: string}
+                  token_type: {type: string, enum: [Bearer]}
+                  expires_in: {type: integer, example: 3600}
+                  user: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '429': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+  /me:
+    get:
+      operationId: getSession
+      summary: Baca profil sesi aktif
+      description: Mengembalikan identitas dan role akun yang sedang masuk.
+      tags: [Autentikasi]
+      responses:
+        '200':
+          description: Profil sesi.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+  /logout:
+    post:
+      operationId: logout
+      summary: Tutup sesi aktif
+      description: JWT yang sama ditolak di semua layanan hingga masa berlakunya habis.
+      tags: [Autentikasi]
+      responses:
+        '204':
+          description: Sesi telah dicabut.
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
   /reservations:
     get:
       operationId: listReservations
       summary: Daftar reservasi
-      description: Menampilkan keep aktif serta status akhirnya setelah dibayar, dibatalkan, atau kedaluwarsa.
+      description: Admin melihat semua keep; staf hanya melihat keep miliknya. Tanggal menggunakan UTC.
       tags: [Reservasi]
+      parameters:
+        - name: from
+          in: query
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          schema: {type: string, format: date}
       responses:
         '200':
           description: Daftar reservasi, terbaru dahulu.
@@ -23,6 +92,8 @@ paths:
               schema:
                 type: array
                 items: {$ref: '#/components/schemas/Reservation'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
     post:
       operationId: createReservation
@@ -36,10 +107,24 @@ paths:
             schema: {$ref: '#/components/schemas/ReservationInput'}
       responses:
         '201': {$ref: '#/components/responses/Reservation'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '409': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '503': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+  /reservations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getReservation
+      summary: Lihat detail keep
+      description: Admin melihat setiap keep; untuk staf, keep milik pengguna lain menghasilkan 404.
+      tags: [Reservasi]
+      responses:
+        '200': {$ref: '#/components/responses/Reservation'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
   /reservations/{id}/pay:
     parameters:
@@ -47,10 +132,12 @@ paths:
     patch:
       operationId: payReservation
       summary: Tandai reservasi sudah dibayar
-      description: Hanya reservasi berstatus reserved dan belum kedaluwarsa yang dapat dibayar.
+      description: Admin dapat membayar keep berstatus reserved yang belum kedaluwarsa.
       tags: [Reservasi]
       responses:
         '200': {$ref: '#/components/responses/Reservation'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '403': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '409': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
@@ -60,14 +147,18 @@ paths:
     patch:
       operationId: cancelReservation
       summary: Batalkan reservasi yang masih aktif
-      description: Reservasi yang sudah selesai atau kedaluwarsa menghasilkan 409.
+      description: Admin dapat membatalkan keep aktif. Keep yang sudah selesai atau kedaluwarsa menghasilkan 409.
       tags: [Reservasi]
       responses:
         '200': {$ref: '#/components/responses/Reservation'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '403': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '409': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
 components:
+  securitySchemes:
+    BearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
   parameters:
     Id:
       name: id
@@ -81,6 +172,14 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/Reservation'}
   schemas:
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        email: {type: string, example: staf@demo}
+        role: {type: string, enum: [admin, staf]}
     ReservationInput:
       type: object
       required: [sku, qty, reseller_name]

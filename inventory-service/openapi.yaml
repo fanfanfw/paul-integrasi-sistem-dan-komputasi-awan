@@ -1,11 +1,13 @@
 openapi: 3.0.3
 info:
   title: About Cotton · Inventory API
-  version: 1.0.0
+  version: 2.0.0
   description: Katalog produk, saldo dua gudang, dan mutasi stok.
   contact: {name: Risky Paulus Sianturi}
 servers:
   - url: http://localhost:8002/api
+security:
+  - BearerAuth: []
 tags:
   - name: Produk
   - name: Stok
@@ -15,7 +17,7 @@ paths:
     get:
       operationId: listProducts
       summary: Daftar produk dan posisi stok
-      description: Menampilkan katalog dan saldo A/B setiap SKU.
+      description: Staf melihat katalog dan saldo tersedia; admin juga melihat saldo A/B dan batas minimum.
       tags: [Produk]
       responses:
         '200':
@@ -24,7 +26,52 @@ paths:
             application/json:
               schema:
                 type: array
-                items: {$ref: '#/components/schemas/Stock'}
+                items: {$ref: '#/components/schemas/CatalogItem'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+    post:
+      operationId: createProduct
+      summary: Tambah produk
+      description: Admin mendaftarkan SKU baru dengan saldo awal Gudang A dan B.
+      tags: [Produk]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ProductInput'
+                - type: object
+                  required: [sku, stock_a, stock_b]
+                  properties:
+                    sku: {$ref: '#/components/schemas/Sku'}
+                    stock_a: {type: integer, minimum: 0, maximum: 1000000}
+                    stock_b: {type: integer, minimum: 0, maximum: 1000000}
+      responses:
+        '201': {$ref: '#/components/responses/Stock'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '403': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
+  /products/{sku}:
+    patch:
+      operationId: updateProduct
+      summary: Ubah data produk
+      description: Admin mengubah nama, ukuran, harga, dan batas minimum. Saldo fisik dikelola lewat mutasi.
+      tags: [Produk]
+      parameters:
+        - {name: sku, in: path, required: true, schema: {$ref: '#/components/schemas/Sku'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductInput'}
+      responses:
+        '200': {$ref: '#/components/responses/Stock'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '403': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
   /stock/{sku}:
     parameters:
@@ -35,21 +82,22 @@ paths:
     get:
       operationId: getStock
       summary: Baca stok satu produk
-      description: Digunakan Reservation untuk memeriksa stok sebelum membuat keep.
+      description: Digunakan Reservation untuk memeriksa stok sebelum membuat keep. Hanya admin melihat saldo A/B.
       tags: [Stok]
       responses:
         '200':
           description: Posisi stok.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Stock'}
+              schema: {$ref: '#/components/schemas/CatalogItem'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
   /transfers:
     post:
       operationId: createTransfer
       summary: Pindahkan stok fisik antar gudang
-      description: Gudang asal dan tujuan harus berbeda; saldo asal yang tidak mencukupi menghasilkan 409.
+      description: Hanya admin. Gudang asal dan tujuan harus berbeda; saldo asal yang tidak mencukupi menghasilkan 409.
       tags: [Mutasi]
       requestBody:
         required: true
@@ -67,13 +115,41 @@ paths:
                 properties:
                   id: {type: integer, format: int64}
                   stock: {$ref: '#/components/schemas/Stock'}
+        '401': {$ref: '../docs/problem.yaml#/ProblemResponse'}
+        '403': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '404': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '409': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         '422': {$ref: '../docs/problem.yaml#/ProblemResponse'}
         default: {$ref: '../docs/problem.yaml#/ProblemResponse'}
 components:
+  securitySchemes:
+    BearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  responses:
+    Stock:
+      description: Data produk dan saldo gudang.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Stock'}
   schemas:
     Sku: {type: string, maxLength: 64, pattern: '^[A-Z0-9][A-Z0-9_-]*$', example: KAOS-01}
+    CatalogItem:
+      description: Data publik untuk akun staf; admin menerima tambahan properti dari skema Stock.
+      type: object
+      required: [sku, name, size, price, available]
+      properties:
+        sku: {$ref: '#/components/schemas/Sku'}
+        name: {type: string, example: Kaos Putih}
+        size: {type: string, example: M}
+        price: {type: integer, minimum: 0, example: 75000}
+        available: {type: integer, example: 28}
+    ProductInput:
+      type: object
+      required: [name, size, price, min_stock_a]
+      properties:
+        name: {type: string, maxLength: 120}
+        size: {type: string, maxLength: 10}
+        price: {type: integer, minimum: 0, maximum: 1000000000}
+        min_stock_a: {type: integer, minimum: 0, maximum: 1000000}
     Stock:
       type: object
       required: [sku, name, size, price, stock_a, stock_b, min_stock_a, reserved_qty, available]
