@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'reservation' => ['port' => (int) env('PUBLIC_RESERVATION_PORT', 8001)],
 
     /*
     |--------------------------------------------------------------------------

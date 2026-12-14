@@ -1,11 +1,10 @@
 <?php
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\DB;
 
-Route::get('/', function () {
-    return view('stock-log', [
-        'stocks' => DB::table('marketplace_stock')->orderBy('sku')->get(),
-        'logs' => DB::table('sync_logs')->latest('id')->limit(30)->get(),
-    ]);
+Route::get('/', function (Request $request) {
+    $host = $request->getHost() === '127.0.0.1' ? '127.0.0.1' : 'localhost';
+
+    return redirect()->away('http://'.$host.':'.config('services.reservation.port').'/#sinkron');
 });

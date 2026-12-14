@@ -15,6 +15,9 @@ x-app-env: &app-env
   JWT_BLACKLIST_PATH: /var/www/jwt
   INVENTORY_URL: http://inventory-service
   JUBELIO_URL: http://jubelio-mock
+  PUBLIC_RESERVATION_PORT: '${RESERVATION_PORT:-8001}'
+  PUBLIC_INVENTORY_PORT: '${INVENTORY_PORT:-8002}'
+  PUBLIC_JUBELIO_PORT: '${JUBELIO_PORT:-8003}'
   RABBITMQ_HOST: rabbitmq
   RABBITMQ_USER: '${RABBITMQ_USER:?Salin .env.example ke .env}'
   RABBITMQ_PASSWORD: '${RABBITMQ_PASSWORD:?Salin .env.example ke .env}'
