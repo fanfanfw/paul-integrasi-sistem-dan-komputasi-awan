@@ -15,6 +15,7 @@ abstract class TestCase extends BaseTestCase
         }
 
         $app['config']->set([
+            'cache.default' => 'array',
             'jwt.secret' => str_repeat('test-', 8),
             'cache.stores.jwt' => ['driver' => 'array'],
         ]);
