@@ -1,4 +1,4 @@
-# Penjelasan kode · persiapan tanya jawab CP1
+# Penjelasan kode · persiapan tanya jawab CP1 dan CP2
 
 **Risky Paulus Sianturi · 1222601**
 
@@ -31,9 +31,45 @@
 | Aturan keep | `reservation-service/app/Reservations/Keeps.php`, `routes/console.php` | Keep dibuat dengan batas tiga hari. Bayar dan batal hanya untuk status `reserved` yang masih aktif. `reservations:expire` mencari keep yang sudah jatuh tempo; scheduler menjalankannya setiap menit. |
 | Notifikasi | `reservation-service/app/Reservations/StockNotifications.php` | Mencatat pesan mutasi dan stok minimum dalam `inventory_notifications` untuk penggunaan admin. |
 | Sinkron stok jual | `inventory-service/app/Stock/JubelioStock.php` | Mengirim saldo terbaru ke mock via HTTP, maksimal tiga percobaan per putaran, masing-masing timeout tiga detik. |
-| Simulator | `jubelio-mock/routes/api.php`, `routes/web.php`, `resources/views/stock-log.blade.php` | PUT memperbarui saldo dan menambah log dalam satu transaksi; Blade membaca saldo dan 30 log terakhir milik simulator. |
+| Simulator | `jubelio-mock/routes/api.php`, `routes/web.php` | PUT memperbarui saldo dan menambah log dalam satu transaksi. `GET /api/sync-log` mengirim saldo dan 30 log untuk dibaca admin dari UI Reservation. |
 | Pengiriman pesan | `shared/Outbox.php`, `shared/EventWorker.php`, `bin/consume` | Outbox adalah tabel pesan keluar. Worker membaca tabel itu dan menerbitkan pesan ke RabbitMQ, atau mengirim PUT untuk perubahan stok. Untuk pesan masuk, worker memvalidasi payload dan melakukan ACK setelah transaksi sukses. Jalankan satu worker untuk tiap layanan konsumen. |
 | Tes | `*/tests/Feature/`, `*/phpunit.xml`, `*/tests/TestCase.php` | Migrations membangun SQLite di memori. `TestCase` menghentikan tes sebelum mutasi bila konfigurasi memakai database lain. Fake REST dan mock publisher menguji hasil API secara terpisah; demo menguji hubungan antarlayanan. |
+
+## Autentikasi dan role di CP2
+
+1. Seeder di `reservation-service/database/seeders/DatabaseSeeder.php`
+   membuat dua akun demo. Atribut `password` pada model `User` memakai
+   cast `hashed`, dengan bcrypt sebagai driver. API tidak mengirim hash ke UI.
+2. `SessionController.php` memeriksa login lalu `shared/Jwt.php` membuat
+   token HS256 berumur 60 menit. Token memuat ID akun (`sub`), peran
+   (`role`), ID unik sesi (`jti`), dan batas waktu (`exp`). `JWT_SECRET`
+   dibaca dari `.env`, dibagi hanya ke container aplikasi.
+3. UI menyimpan token di `sessionStorage` dan menambahkannya ke header
+   `Authorization: Bearer` pada `fetch`. `RequireJwt` memvalidasi tanda
+   tangan, waktu berlaku, tujuan token, dan blacklist sebelum request
+   sampai ke handler. `POST /api/logout` menyimpan `jti` sampai token habis.
+   Ketiga aplikasi membaca direktori blacklist yang sama di satu host
+   Compose, tanpa membaca tabel layanan lain.
+4. `RequireRole` menolak token akun staf pada operasi admin dengan `403`.
+   `Reservation::visibleTo()` menyaring daftar dan detail berdasarkan
+   `user_id` untuk staf. Mencoba detail keep milik orang lain memberi
+   `404` agar keberadaan data tidak bocor. Keep lama tanpa `user_id`
+   tetap ada dan terlihat oleh admin.
+5. `Keeps.php` meneruskan token pengguna saat cek stok ke Inventory.
+   Worker `JubelioStock.php` membuat token terpisah berumur 60 detik yang
+   hanya berlaku untuk PUT sinkron ke mock. Pesan RabbitMQ tidak membawa
+   token, sehingga stok masih bisa diproses setelah pengguna logout.
+6. `workbench.blade.php` hanya berisi kerangka halaman. `workbench.js`
+   mengambil katalog, menghitung total untuk ditampilkan, menyimpan keep,
+   dan memuat daftar, detail, serta stok lewat API. API Inventory dan Mock
+   menerima permintaan browser dari origin lokal Reservation lewat CORS.
+   UI menyembunyikan menu menurut role; pembatasan data tetap ada di API.
+
+**Apa beda `401` dan `403`?** `401` berarti sesi tidak bisa dipercaya
+(token hilang, salah, dicabut, atau kedaluwarsa); UI meminta login lagi.
+`403` berarti sesi valid, tetapi peran akun tidak memiliki hak untuk aksi
+itu. `409` berarti aksi valid bertabrakan dengan kondisi bisnis, misalnya
+stok kurang atau keep sudah dibayar.
 
 ## Pertanyaan latihan
 

@@ -1,0 +1,19 @@
+@page { size: A4; margin: 19mm; }
+
+body { font: 11pt/1.32 "DejaVu Sans", sans-serif; color: #172e28; margin: 0; }
+section.level1 + section.level1 { break-before: page; }
+h1, h2 { line-height: 1.16; break-after: avoid; }
+h1 { font-size: 23pt; margin: 0 0 12pt; color: #185b4b; }
+h2 { font-size: 13pt; margin: 12pt 0 5pt; }
+p { margin: 4pt 0 8pt; }
+code { font-size: .86em; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 10pt; break-inside: avoid; }
+th, td { text-align: left; vertical-align: top; padding: 4pt 5pt; border-bottom: 1px solid #c3d5cd; }
+th { background: #e4efe9; }
+#peta-akses col:first-child { width: 49% !important; }
+#peta-akses col:nth-child(2), #peta-akses col:nth-child(3) { width: 25.5% !important; }
+.gallery { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10pt; margin: 8pt 0; break-inside: avoid; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid #bdd0c7; box-sizing: border-box; }
+figcaption { margin-top: 3pt; font-size: 9pt; color: #405b52; }
+.http-proof { display: grid; gap: 8pt; align-content: start; }
