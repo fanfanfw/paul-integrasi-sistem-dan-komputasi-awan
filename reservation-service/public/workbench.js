@@ -29,10 +29,14 @@ async function api(path, { origin = '', method = 'GET', body, publicRequest = fa
         method, headers, body: body === undefined ? undefined : JSON.stringify(body),
         credentials: 'omit', cache: 'no-store',
     });
-    if (response.status === 204) return;
-    const result = await response.json().catch(() => ({}));
+    const result = response.status === 204 ? null : await response.json().catch(() => ({}));
+    if (!publicRequest && token !== sessionStorage.getItem(tokenKey)) {
+        throw new DOMException('Sesi sudah berubah.', 'AbortError');
+    }
     if (!response.ok) {
-        throw Object.assign(new Error(result.detail || `Layanan mengembalikan HTTP ${response.status}.`), { status: response.status });
+        throw Object.assign(new Error(result.detail || `Layanan mengembalikan HTTP ${response.status}.`), {
+            status: response.status, sessionFailed: !publicRequest && response.status === 401,
+        });
     }
     return result;
 }
@@ -54,6 +58,7 @@ function show(view, nav = view) {
     byId('account').hidden = !user;
     byId('account-name').textContent = user ? `${user.name} · ${user.role.toUpperCase()}` : '';
     for (const link of byId('menu').querySelectorAll('a')) {
+        if (link.dataset.role) link.hidden = user?.role !== link.dataset.role;
         if (link.hash === `#${nav}`) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
     }
@@ -62,12 +67,32 @@ function show(view, nav = view) {
 function endSession() {
     sessionStorage.removeItem(tokenKey);
     user = null;
+    products = [];
+    detailId = null;
+    for (const id of ['reservations', 'detail', 'warehouse', 'sync-stocks', 'sync-logs']) byId(id).replaceChildren();
+    for (const form of [keepForm, filterForm, byId('transfer')]) form.reset();
+    for (const id of ['product-select', 'transfer-product']) selectProducts(id);
+    editProduct();
+    byId('created-detail').hidden = true;
+    byId('detail-actions').hidden = true;
+    clearNotices();
     history.replaceState(null, '', '#login');
     show('login');
+    byId('login').elements.email.focus();
 }
 
 function handleError(error) {
-    notice('error', error instanceof TypeError ? 'Tidak dapat menghubungi layanan. Periksa koneksi dan coba lagi.' : error.message);
+    if (error.name === 'AbortError') return;
+    if (error.sessionFailed) {
+        endSession();
+        notice('error', `401 · ${error.message}`);
+    } else if (error.status === 403) {
+        notice('error', `403 · ${error.message}`);
+    } else if (error.status === 409 && error.message === 'Stok tidak cukup') {
+        notice('error', 'Stok tidak cukup. Kurangi jumlah unit atau pilih produk lain.');
+    } else {
+        notice('error', error instanceof TypeError ? 'Tidak dapat menghubungi layanan. Periksa koneksi dan coba lagi.' : error.message);
+    }
 }
 
 function go(view) {
@@ -223,7 +248,16 @@ async function renderRoute() {
         show('login');
         return;
     }
-    const route = location.hash.slice(1);
+    let route = location.hash.slice(1);
+    if (user.role !== 'admin' && ['buku', 'stok', 'sinkron'].includes(route)) {
+        show('denied');
+        notice('error', '403 · Akses ini hanya untuk admin.');
+        return;
+    }
+    if (user.role === 'admin' && route === 'milik') {
+        route = 'buku';
+        history.replaceState(null, '', '#buku');
+    }
     try {
         if (route === 'buku' || route === 'milik') {
             filterForm.reset();
@@ -337,8 +371,8 @@ if (sessionStorage.getItem(tokenKey)) {
     try {
         user = await api('/me');
     } catch (error) {
-        endSession();
-        notice('error', error.message);
+        show('login');
+        handleError(error);
     }
 }
 if (user) await renderRoute();
