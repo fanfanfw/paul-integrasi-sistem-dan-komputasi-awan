@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
-use Cotton\Outbox;
+use App\Models\User;
 use Cotton\Jwt;
+use Cotton\Outbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -17,7 +18,7 @@ class ReservationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withToken(Jwt::user(1, 'admin'));
+        $this->withToken(Jwt::user(User::factory()->create(['role' => 'admin'])->id, 'admin'));
         Http::preventStrayRequests();
     }
 

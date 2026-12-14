@@ -15,6 +15,8 @@ class Product extends Model
 
     public $timestamps = false;
 
+    protected $fillable = ['sku', 'name', 'size', 'price', 'stock_a', 'stock_b', 'min_stock_a'];
+
     protected $appends = ['available'];
 
     protected function available(): Attribute

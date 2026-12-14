@@ -12,7 +12,7 @@ class Keeps
 {
     public function __construct(private Outbox $outbox) {}
 
-    public function create(array $data, string $token): Reservation
+    public function create(array $data, string $token, int $userId): Reservation
     {
         try {
             $stock = Http::acceptJson()->withToken($token)->timeout(3)
@@ -27,8 +27,12 @@ class Keeps
         abort_unless($stock->ok() && is_int($available), 503, 'Layanan inventaris belum siap');
         abort_if($available < $data['qty'], 409, 'Stok tidak cukup');
 
-        return DB::transaction(function () use ($data) {
-            $keep = Reservation::create($data + ['status' => 'reserved', 'expires_at' => now()->addDays(3)]);
+        return DB::transaction(function () use ($data, $userId) {
+            $keep = Reservation::create($data + [
+                'user_id' => $userId,
+                'status' => 'reserved',
+                'expires_at' => now()->addDays(3),
+            ]);
             $this->publish($keep, 'reservation.created');
 
             return $keep;

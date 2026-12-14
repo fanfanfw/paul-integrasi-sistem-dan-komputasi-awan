@@ -11,6 +11,14 @@ pengujian, dan bahan demo.
 Seeder Reservation menyediakan `admin@demo` (admin) dan `staf@demo` (staf).
 Password kedua akun: `Cotton-Demo-2026!` (khusus demo lokal).
 
+| Halaman / API | Staf | Admin |
+| --- | --- | --- |
+| POS (`POST /api/reservations`) dan katalog Inventory (`GET /api/products`, `GET /api/stock/{sku}`) | Buat keep, baca katalog dan saldo jual | Buat keep, baca katalog dan saldo A/B |
+| Keep dan detail (`GET /api/reservations`, `GET /api/reservations/{id}`) | Milik sendiri | Semua, termasuk data CP1 |
+| Bayar atau batal (`PATCH /api/reservations/{id}/pay` dan `/cancel`) | — | Ya |
+| Stok gudang (`POST /api/transfers`; `POST /api/products`; `PATCH /api/products/{sku}`) | — | Mutasi, tambah, dan edit produk |
+| Log simulasi (`GET /api/sync-log`, Jubelio Mock) | — | Ya |
+
 | Layanan | URL lokal | Tanggung jawab |
 | --- | --- | --- |
 | Reservation | `http://localhost:8001` | Pencatatan keep, bayar, batal, kedaluwarsa, dan pencatatan notifikasi stok |

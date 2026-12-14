@@ -1,14 +1,18 @@
 <?php
 
-use App\Models\Product;
+use App\Http\Controllers\ProductController;
 use App\Stock\StockChanges;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/products', fn () => Product::orderBy('sku')->get())->middleware('jwt');
+Route::get('/products', [ProductController::class, 'index'])->middleware('jwt');
 
-Route::get('/stock/{sku}', fn (string $sku) => Product::findOrFail($sku))
+Route::get('/stock/{sku}', [ProductController::class, 'show'])
     ->where('sku', '[A-Z0-9][A-Z0-9_-]{0,63}')->middleware('jwt');
+
+Route::post('/products', [ProductController::class, 'store'])->middleware(['jwt', 'role:admin']);
+Route::patch('/products/{sku}', [ProductController::class, 'update'])
+    ->where('sku', '[A-Z0-9][A-Z0-9_-]{0,63}')->middleware(['jwt', 'role:admin']);
 
 Route::post('/transfers', function (Request $request, StockChanges $stock) {
     $data = $request->validate([
