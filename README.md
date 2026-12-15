@@ -59,6 +59,16 @@ dalam volume lokal Compose. Bila port bentrok, sesuaikan `*_PORT` di `.env`
 dan gunakan port pengganti pada URL demo. `docker compose down` menghentikan
 stack sambil mempertahankan volume.
 
+### Singkat: satu perintah
+
+Langkah di atas sudah digabung dalam `./bin/demo-up` (aman dijalankan
+berulang, termasuk di hari demo). Script ini membuat `.env` bila belum ada.
+
+### Windows
+
+Ikuti [docs/setup-windows.md](docs/setup-windows.md): WSL2 + Docker di
+Ubuntu, tanpa Docker Desktop, lalu `./bin/demo-up`.
+
 ## Pengujian dan lint
 
 ```bash

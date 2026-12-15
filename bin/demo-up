@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Satu perintah untuk menyiapkan dan menyalakan seluruh stack demo (aman dijalankan berulang).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export WWWUSER="${WWWUSER:-$(id -u)}" WWWGROUP="${WWWGROUP:-$(id -g)}"
+./bin/setup
+docker compose up -d --build --wait
+for app in inventory-service reservation-service jubelio-mock; do
+    docker compose exec -T "$app" php artisan migrate --seed --force
+done
+
+port=$(docker compose port reservation-service 80 | cut -d: -f2)
+echo
+echo "Siap. Buka http://localhost:${port}  (admin@demo / staf@demo, password Cotton-Demo-2026!)"
